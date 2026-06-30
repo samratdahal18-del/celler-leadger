@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Cellar Ledger</title>
+<style>
+:root{
+  --bg:#1B1420; --surface:#241A28; --surface-2:#2C2030;
+  --hairline:rgba(242,233,220,0.1); --cream:#F2E9DC; --cream-dim:#B8AAA0;
+  --wine:#7A2048; --wine-light:#A8456E; --gold:#C9A14A; --sage:#7AB076; --rust:#C55445;
+}
+*{box-sizing:border-box;}
+body{margin:0;background:var(--bg);color:var(--cream);font-family:'Helvetica Neue',Arial,sans-serif;}
+h1,h2,h3{font-family:Georgia,serif;margin:0;}
+button{font-family:inherit;cursor:pointer;}
+input,select{font-family:inherit;}
+::-webkit-scrollbar{width:8px;height:8px;}
+::-webkit-scrollbar-thumb{background:var(--surface-2);border-radius:8px;}
+
+#login-screen{display:flex;align-items:center;justify-content:center;min-height:100vh;}
+.login-box{background:var(--surface);border:1px solid var(--hairline);border-radius:14px;padding:34px;width:340px;}
+.seal{width:52px;height:52px;border-radius:50%;border:2px solid var(--gold);display:flex;align-items:center;justify-content:center;color:var(--gold);font-family:Georgia,serif;font-size:18px;margin:0 auto 14px;}
+.login-box h2{text-align:center;margin-bottom:4px;}
+.login-sub{text-align:center;color:var(--cream-dim);font-size:12.5px;margin-bottom:20px;}
+.field label{display:block;font-size:11.5px;color:var(--cream-dim);text-transform:uppercase;letter-spacing:.4px;margin:10px 0 4px;}
+.field input,select{width:100%;padding:10px 11px;border-radius:7px;border:1px solid var(--hairline);background:var(--surface-2);color:var(--cream);font-size:14px;}
+.btn-primary{width:100%;margin-top:18px;padding:11px 14px;border-radius:8px;border:none;background:var(--wine);color:var(--cream);font-weight:700;font-size:14px;}
+.btn-secondary{padding:9px 12px;border-radius:8px;border:1px solid var(--hairline);background:transparent;color:var(--cream-dim);font-size:13px;}
+.error-msg{color:var(--rust);font-size:12.5px;margin-top:10px;min-height:14px;}
+.hint{color:var(--cream-dim);font-size:11px;margin-top:14px;text-align:center;line-height:1.5;}
+
+#app{display:none;}
+.app-layout{display:flex;min-height:100vh;}
+.sidebar{width:230px;background:var(--surface);border-right:1px solid var(--hairline);padding:24px 16px;display:flex;flex-direction:column;}
+.brand{display:flex;gap:10px;align-items:center;}
+.brand-seal{width:38px;height:38px;border-radius:50%;border:1.5px solid var(--gold);display:flex;align-items:center;justify-content:center;color:var(--gold);font-family:Georgia,serif;font-size:14px;flex-shrink:0;}
+.brand-title{font-family:Georgia,serif;font-size:17px;}
+.brand-sub{font-size:11px;color:var(--cream-dim);text-transform:uppercase;letter-spacing:1px;}
+.nav-btn{display:flex;align-items:center;gap:10px;width:100%;padding:10px 12px;background:transparent;border:none;color:var(--cream-dim);border-radius:8px;font-size:13.5px;margin-bottom:4px;text-align:left;}
+.nav-btn.active{background:var(--surface-2);color:var(--cream);box-shadow:inset 2px 0 0 var(--gold);}
+.sidebar-footer{margin-top:auto;font-size:11.5px;color:var(--cream-dim);line-height:1.5;border-top:1px solid var(--hairline);padding-top:14px;}
+.who{font-size:12.5px;margin-top:6px;}
+.who b{color:var(--gold);}
+.logout-link{color:var(--rust);cursor:pointer;font-size:11.5px;}
+.main{flex:1;padding:28px 34px;overflow-y:auto;}
+.page-header{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:18px;}
+.subtitle{color:var(--cream-dim);font-size:13px;margin-top:4px;}
+
+.stat-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;}
+.stat-card{background:var(--surface);border-radius:10px;padding:14px 16px;border:1px solid var(--hairline);}
+.stat-label{font-size:12px;color:var(--cream-dim);text-transform:uppercase;letter-spacing:.5px;}
+.stat-value{font-family:Georgia,serif;font-size:22px;margin-top:8px;}
+
+.card{background:var(--surface);border-radius:12px;padding:18px;border:1px solid var(--hairline);}
+.card-title{font-family:Georgia,serif;font-size:16px;margin-bottom:12px;color:var(--gold);}
+.row{display:flex;justify-content:space-between;padding:7px 0;border-bottom:1px solid var(--hairline);font-size:13.5px;}
+.row span:first-child{color:var(--cream-dim);}
+.row span:last-child{font-weight:700;}
+.warn{color:var(--rust)!important;}
+
+.grid-2{display:grid;grid-template-columns:1fr 1.6fr;gap:18px;}
+.grid-2b{display:grid;grid-template-columns:1.3fr 1fr;gap:18px;}
+.grid-pos{display:grid;grid-template-columns:1.4fr 1fr;gap:18px;}
+
+table{width:100%;border-collapse:collapse;font-size:13px;}
+th{text-align:left;padding:8px 6px;color:var(--cream-dim);font-size:11.5px;text-transform:uppercase;letter-spacing:.4px;border-bottom:1px solid var(--hairline);}
+td{padding:9px 6px;border-bottom:1px solid var(--hairline);}
+.icon-btn{padding:5px 9px;border-radius:6px;border:1px solid var(--hairline);background:var(--surface-2);color:var(--cream-dim);font-size:12px;}
+.badge{padding:3px 9px;border-radius:12px;font-size:11.5px;font-weight:700;}
+
+.search-bar{display:flex;align-items:center;gap:8px;background:var(--surface);border:1px solid var(--hairline);border-radius:9px;padding:8px 12px;margin-bottom:14px;}
+.search-bar input{flex:1;background:transparent;border:none;outline:none;color:var(--cream);font-size:14px;}
+.product-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:12px;max-height:600px;overflow-y:auto;}
+.product-tile{background:var(--surface);border:1px solid var(--hairline);border-radius:10px;padding:12px;text-align:left;color:var(--cream);}
+.product-tile .pname{font-weight:600;font-size:13.5px;margin-top:8px;}
+.product-tile .pprice{color:var(--gold);font-size:12.5px;margin-top:2px;font-weight:700;}
+.product-tile .pstock{font-size:11px;color:var(--cream-dim);}
+.product-tile.out{opacity:.4;cursor:not-allowed;}
+
+.bill-card{background:var(--surface);border-radius:12px;padding:18px;border:1px solid var(--hairline);position:sticky;top:0;}
+.cart-line{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--hairline);font-size:13px;}
+.qty-controls{display:flex;align-items:center;gap:4px;}
+.qty-btn{width:22px;height:22px;border-radius:5px;border:1px solid var(--hairline);background:var(--surface-2);color:var(--cream);display:flex;align-items:center;justify-content:center;}
+.pay-row{display:flex;gap:8px;margin-top:6px;}
+.pay-btn{flex:1;padding:9px 8px;border-radius:8px;border:1px solid var(--hairline);background:var(--surface-2);color:var(--cream-dim);font-size:12.5px;}
+.pay-btn.active{background:var(--wine);color:var(--cream);border-color:var(--wine);}
+.total-line{display:flex;justify-content:space-between;margin-top:6px;}
+.total-line .lbl{font-family:Georgia,serif;font-size:18px;}
+.total-line .val{font-family:Georgia,serif;font-size:22px;color:var(--gold);font-weight:700;}
+
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;z-index:50;}
+.modal{background:var(--surface);border:1px solid var(--hairline);border-radius:12px;padding:20px;width:340px;}
+.toast{position:fixed;bottom:24px;right:28px;background:var(--surface-2);border:1px solid var(--gold);color:var(--cream);padding:10px 16px;border-radius:8px;font-size:13.5px;box-shadow:0 8px 24px rgba(0,0,0,.4);z-index:100;}
+.toast.err{border-color:var(--rust);}
+.low-row{display:flex;align-items:center;gap:8px;padding:6px 0;font-size:13px;}
+.admin-tag{font-size:10.5px;background:rgba(201,161,74,.18);color:var(--gold);padding:2px 7px;border-radius:8px;margin-left:6px;}
+</style>
+</head>
+<body>
+
+<!-- ===================== LOGIN ===================== -->
+<div id="login-screen">
+  <div class="login-box">
+    <div class="seal">CL</div>
+    <h2 style="text-align:center;">Cellar Ledger</h2>
+    <div class="login-sub">Wine · Beer · Spirits Shop Manager</div>
+    <form id="login-form">
+      <div class="field"><label>Username</label><input id="login-username" autocomplete="username" /></div>
+      <div class="field"><label>Password</label><input id="login-password" type="password" autocomplete="current-password" /></div>
+      <button class="btn-primary" type="submit">Log in</button>
+      <div class="error-msg" id="login-error"></div>
+    </form>
+    <div class="hint">First time? Default admin login:<br><b>admin</b> / <b>admin123</b> — change the password by creating a new admin user and deleting this one.</div>
+  </div>
+</div>
+
+<!-- ===================== APP ===================== -->
+<div id="app">
+  <div class="app-layout">
+    <aside class="sidebar">
+      <div class="brand">
+        <div class="brand-seal">CL</div>
+        <div>
+          <div class="brand-title">Cellar Ledger</div>
+          <div class="brand-sub">Wine · Beer · Spirits</div>
+        </div>
+      </div>
+      <nav style="margin-top:28px;" id="nav"></nav>
+      <div class="sidebar-footer">
+        <div class="who">Logged in as <b id="who-name"></b><br><span id="who-role"></span></div>
+        <div class="logout-link" id="logout-btn" style="margin-top:8px;">Log out</div>
+      </div>
+    </aside>
+    <main class="main" id="main"></main>
+  </div>
+</div>
+
+<div id="toast-host"></div>
+
+<script>
+const API = "/api";
+let TOKEN = localStorage.getItem("__cl_token__") || null; // browser app, not artifact — localStorage is fine here
+let ME = null;
+let TAB = "dashboard";
+let PRODUCTS = [], CUSTOMERS = [], SALES = [];
+
+// ---------- helpers ----------
+const money = (n) => "Rs " + Number(n||0).toLocaleString(undefined,{minimumFractionDigits:2,maximumFractionDigits:2});
+const CATS = {wine:"Wine", beer:"Beer", spirit:"Spirits"};
+function toast(msg, isErr){
+  const el = document.createElement("div");
+  el.className = "toast" + (isErr ? " err" : "");
+  el.textContent = msg;
+  document.getElementById("toast-host").appendChild(el);
+  setTimeout(()=>el.remove(), 2600);
+}
+
+async function api(path, opts={}){
+  const headers = Object.assign({"Content-Type":"application/json"}, opts.headers||{});
+  if (TOKEN) headers["Authorization"] = "Bearer " + TOKEN;
+  const res = await fetch(API+path, Object.assign({}, opts, {headers}));
+  let data;
+  try { data = await res.json(); } catch { data = {}; }
+  if (!res.ok) {
+    if (res.status === 401) { doLogout(); }
+    throw new Error(data.error || "Request failed");
+  }
+  return data;
+}
+
+// ---------- login ----------
+document.getElementById("login-form").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const username = document.getElementById("login-username").value.trim();
+  const password = document.getElementById("login-password").value;
+  const errEl = document.getElementById("login-error");
+  errEl.textContent = "";
+  try {
+    const r = await api("/auth/login", { method:"POST", body: JSON.stringify({username,password}) });
+    TOKEN = r.token; ME = r.user;
+    localStorage.setItem("__cl_token__", TOKEN);
+    await boot();
+  } catch (err) { errEl.textContent = err.message; }
+});
+
+function doLogout(){
+  TOKEN = null; ME = null;
+  localStorage.removeItem("__cl_token__");
+  document.getElementById("app").style.display = "none";
+  document.getElementById("login-screen").style.display = "flex";
+}
+document.getElementById("logout-btn").addEventListener("click", doLogout);
+
+// ---------- boot ----------
+async function boot(){
+  try {
+    const meRes = await api("/auth/me");
+    ME = meRes.user;
+  } catch { return doLogout(); }
+  document.getElementById("login-screen").style.display = "none";
+  document.getElementById("app").style.display = "block";
+  document.getElementById("who-name").textContent = ME.name;
+  document.getElementById("who-role").textContent = ME.role === "admin" ? "Administrator" : "Staff";
+  await refreshAll();
+  renderNav();
+  render();
+}
+
+async function refreshAll(){
+  [PRODUCTS, CUSTOMERS, SALES] = await Promise.all([
+    api("/products"), api("/customers"), api("/sales")
+  ]);
+}
+
+if (TOKEN) boot(); 
+
+// ---------- nav ----------
+const TABS = [
+  {key:"dashboard", label:"Dashboard"},
+  {key:"pos", label:"New Sale"},
+  {key:"inventory", label:"Inventory"},
+  {key:"customers", label:"Customers & Credit"},
+  {key:"history", label:"Sales History"},
+];
+function renderNav(){
+  const nav = document.getElementById("nav");
+  nav.innerHTML = "";
+  TABS.forEach(t => {
+    const b = document.createElement("button");
+    b.className = "nav-btn" + (TAB===t.key ? " active" : "");
+    b.textContent = t.label;
+    b.onclick = () => { TAB = t.key; renderNav(); render(); };
+    nav.appendChild(b);
+  });
+}
+
+// ---------- router ----------
+async function render(){
+  const main = document.getElementById("main");
+  main.innerHTML = "<div style='color:var(--cream-dim)'>Loading…</div>";
+  if (TAB === "dashboard") return renderDashboard();
+  if (TAB === "pos") return renderPOS();
+  if (TAB === "inventory") return renderInventory();
+  if (TAB === "customers") return renderCustomers();
+  if (TAB === "history") return renderHistory();
+}
+
+// ===================== DASHBOARD =====================
+async function renderDashboard(){
+  const s = await api("/dashboard/summary");
+  const main = document.getElementById("main");
+  main.innerHTML = `
+    <div class="page-header">
+      <div><h1>Dashboard</h1><div class="subtitle">${new Date().toLocaleDateString(undefined,{weekday:"long",year:"numeric",month:"long",day:"numeric"})}</div></div>
+    </div>
+    <div class="stat-grid">
+      <div class="stat-card" style="border-top:3px solid var(--gold)"><div class="stat-label">Today's Sales</div><div class="stat-value">${money(s.totalToday)}</div></div>
+      <div class="stat-card" style="border-top:3px solid var(--sage)"><div class="stat-label">Cash Collected</div><div class="stat-value">${money(s.cashToday)}</div></div>
+      <div class="stat-card" style="border-top:3px solid var(--wine)"><div class="stat-label">Online Payment</div><div class="stat-value">${money(s.onlineToday)}</div></div>
+      <div class="stat-card" style="border-top:3px solid var(--rust)"><div class="stat-label">Sold on Credit</div><div class="stat-value">${money(s.creditToday)}</div></div>
+    </div>
+    <div class="grid-2b" style="margin-top:18px;">
+      <div class="card">
+        <div class="card-title">Stock Overview</div>
+        <div class="row"><span>Total products</span><span>${s.productCount}</span></div>
+        <div class="row"><span>Total stock value (at sale price)</span><span>${money(s.stockValue)}</span></div>
+        <div class="row"><span>Items low in stock</span><span class="${s.lowStock.length?'warn':''}">${s.lowStock.length}</span></div>
+        <div style="margin-top:10px;">
+          ${s.lowStock.map(p=>`<div class="low-row">⚠ <span>${p.name}</span><span style="margin-left:auto;color:var(--rust);font-weight:700;">${p.stock} ${p.unit}(s) left</span></div>`).join("") || ""}
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Credit Outstanding</div>
+        <div class="row"><span>Total owed by customers</span><span class="${s.totalOutstanding>0?'warn':''}">${money(s.totalOutstanding)}</span></div>
+        <div style="margin-top:10px;">
+          ${s.customersWithCredit.slice(0,8).map(c=>`<div class="low-row">👤 <span>${c.name}</span><span style="margin-left:auto;color:var(--wine-light);font-weight:700;">${money(c.balance)}</span></div>`).join("") || "<div style='color:var(--cream-dim);font-size:13px;'>No outstanding credit. Clean ledger.</div>"}
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+// ===================== POS =====================
+let CART = []; // {productId, qty}
+function renderPOS(query=""){
+  const main = document.getElementById("main");
+  const filtered = PRODUCTS.filter(p=>p.name.toLowerCase().includes(query.toLowerCase()));
+  const lineItems = CART.map(i=>{
+    const p = PRODUCTS.find(pp=>pp.id===i.productId);
+    return {...i, product:p, lineTotal: p ? p.price*i.qty : 0};
+  });
+  const subtotal = lineItems.reduce((a,l)=>a+l.lineTotal,0);
+  const discount = window.__discount || 0;
+  const discountAmt = subtotal * discount / 100;
+  const total = Math.max(0, subtotal-discountAmt);
+  const payment = window.__payment || "cash";
+
+  main.innerHTML = `
+    <div class="page-header"><div><h1>New Sale</h1><div class="subtitle">Tap a product to add it, then settle the bill.</div></div></div>
+    <div class="grid-pos">
+      <div>
+        <div class="search-bar">🔍 <input id="pos-search" placeholder="Search products…" value="${query}"/></div>
+        <div class="product-grid" id="pos-grid">
+          ${filtered.map(p=>{
+            const out = p.stock<=0;
+            return `<button class="product-tile ${out?'out':''}" data-id="${p.id}" ${out?'disabled':''}>
+              <div style="color:var(--gold);font-size:18px;">🍷</div>
+              <div class="pname">${p.name}</div>
+              <div class="pprice">${money(p.price)} / ${p.unit}</div>
+              <div class="pstock" style="${out?'color:var(--rust)':''}">${out?'Out of stock':p.stock+' in stock'}</div>
+            </button>`;
+          }).join("") || "<div style='color:var(--cream-dim)'>No products match.</div>"}
+        </div>
+      </div>
+      <div class="bill-card">
+        <div class="card-title">Bill</div>
+        <div id="cart-lines">
+          ${lineItems.length===0 ? "<div style='color:var(--cream-dim);font-size:13.5px;'>Cart is empty.</div>" : lineItems.map(l=>`
+            <div class="cart-line">
+              <div style="flex:1;">
+                <div style="font-weight:600;">${l.product?.name}</div>
+                <div style="font-size:12px;color:var(--cream-dim);">${money(l.product?.price)} × ${l.qty}</div>
+              </div>
+              <div class="qty-controls">
+                <button class="qty-btn" data-act="dec" data-id="${l.productId}">−</button>
+                <span style="min-width:22px;text-align:center;">${l.qty}</span>
+                <button class="qty-btn" data-act="inc" data-id="${l.productId}">+</button>
+              </div>
+              <div style="width:80px;text-align:right;font-weight:700;">${money(l.lineTotal)}</div>
+              <button class="icon-btn" data-act="remove" data-id="${l.productId}">✕</button>
+            </div>
+          `).join("")}
+        </div>
+        <div style="margin-top:12px;">
+          <label style="display:block;font-size:11.5px;color:var(--cream-dim);text-transform:uppercase;margin-bottom:4px;">Discount %</label>
+          <input id="discount-input" type="number" min="0" max="100" value="${discount}" style="width:100%;padding:9px 10px;border-radius:7px;border:1px solid var(--hairline);background:var(--surface-2);color:var(--cream);"/>
+        </div>
+        <div style="margin-top:14px;border-top:1px solid var(--hairline);padding-top:10px;">
+          <div class="row"><span>Subtotal</span><span>${money(subtotal)}</span></div>
+          <div class="row"><span>Discount (${discount||0}%)</span><span>- ${money(discountAmt)}</span></div>
+          <div class="total-line"><span class="lbl">Total due</span><span class="val">${money(total)}</span></div>
+        </div>
+        <div style="margin-top:14px;">
+          <label style="display:block;font-size:11.5px;color:var(--cream-dim);text-transform:uppercase;margin-bottom:4px;">Payment method</label>
+          <div class="pay-row">
+            <button class="pay-btn ${payment==='cash'?'active':''}" data-pay="cash">💵 Cash</button>
+            <button class="pay-btn ${payment==='online'?'active':''}" data-pay="online">📱 Payment</button>
+            <button class="pay-btn ${payment==='credit'?'active':''}" data-pay="credit">💳 Credit</button>
+          </div>
+        </div>
+        ${payment==='credit' ? `
+          <div style="margin-top:10px;">
+            <label style="display:block;font-size:11.5px;color:var(--cream-dim);text-transform:uppercase;margin-bottom:4px;">Customer</label>
+            <select id="pos-customer" style="width:100%;padding:9px 10px;border-radius:7px;border:1px solid var(--hairline);background:var(--surface-2);color:var(--cream);">
+              <option value="">— select existing —</option>
+              ${CUSTOMERS.map(c=>`<option value="${c.id}" ${window.__customerId==c.id?'selected':''}>${c.name}${c.balance?` (owes ${money(c.balance)})`:''}</option>`).join("")}
+            </select>
+            <div style="font-size:12px;color:var(--cream-dim);margin:6px 0 2px;">or add new</div>
+            <input id="pos-new-customer" placeholder="New customer name" value="${window.__newCustomerName||''}" style="width:100%;padding:9px 10px;border-radius:7px;border:1px solid var(--hairline);background:var(--surface-2);color:var(--cream);"/>
+          </div>` : ""}
+        <button class="btn-primary" id="complete-sale" style="display:flex;align-items:center;justify-content:center;gap:8px;">✔ Complete sale — ${money(total)}</button>
+      </div>
+    </div>
+  `;
+
+  document.getElementById("pos-search").oninput = (e)=>renderPOS(e.target.value);
+  document.querySelectorAll(".product-tile").forEach(btn=>{
+    btn.onclick = ()=>{
+      const id = Number(btn.dataset.id);
+      const p = PRODUCTS.find(pp=>pp.id===id);
+      const existing = CART.find(i=>i.productId===id);
+      if (existing) existing.qty = Math.min(existing.qty+1, p.stock);
+      else CART.push({productId:id, qty:1});
+      renderPOS(query);
+    };
+  });
+  document.querySelectorAll("[data-act]").forEach(btn=>{
+    btn.onclick = ()=>{
+      const id = Number(btn.dataset.id);
+      const act = btn.dataset.act;
+      if (act==="remove") { CART = CART.filter(i=>i.productId!==id); }
+      else {
+        const item = CART.find(i=>i.productId===id);
+        const p = PRODUCTS.find(pp=>pp.id===id);
+        const delta = act==="inc"?1:-1;
+        item.qty = Math.max(0, Math.min(item.qty+delta, p.stock));
+        if (item.qty===0) CART = CART.filter(i=>i.productId!==id);
+      }
+      renderPOS(query);
+    };
+  });
+  document.getElementById("discount-input").oninput = (e)=>{ window.__discount = e.target.value; renderPOS(query); };
+  document.querySelectorAll(".pay-btn").forEach(btn=>{
+    btn.onclick = ()=>{ window.__payment = btn.dataset.pay; renderPOS(query); };
+  });
+  const custSel = document.getElementById("pos-customer");
+  if (custSel) custSel.onchange = (e)=>{ window.__customerId = e.target.value; renderPOS(query); };
+  const newCustInput = document.getElementById("pos-new-customer");
+  if (newCustInput) newCustInput.oninput = (e)=>{ window.__newCustomerName = e.target.value; };
+
+  document.getElementById("complete-sale").onclick = async ()=>{
+    if (lineItems.length===0) return toast("Add at least one product to the cart.", true);
+    if (payment==="credit" && !window.__customerId && !(window.__newCustomerName||"").trim()) {
+      return toast("Choose or add a customer for credit sales.", true);
+    }
+    try {
+      await api("/sales", { method:"POST", body: JSON.stringify({
+        items: CART.map(i=>({productId:i.productId, qty:i.qty})),
+        discountPct: Number(discount)||0,
+        payment,
+        customerId: window.__customerId || undefined,
+        newCustomerName: window.__newCustomerName || undefined,
+      })});
+      CART = []; window.__discount=0; window.__payment="cash"; window.__customerId=""; window.__newCustomerName="";
+      await refreshAll();
+      toast(`Sale recorded — ${money(total)} (${payment}).`);
+      renderPOS();
+    } catch (err) { toast(err.message, true); }
+  };
+}
+
+// ===================== INVENTORY =====================
+function renderInventory(editing=null){
+  const main = document.getElementById("main");
+  const isAdmin = ME.role === "admin";
+  main.innerHTML = `
+    <div class="page-header"><div><h1>Inventory</h1><div class="subtitle">Rates, stock counts, and low-stock thresholds. ${isAdmin?'':'<span style="color:var(--cream-dim)">Only admins can fix product rates.</span>'}</div></div></div>
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title">${editing? "Edit product" : "Add product"}</div>
+        <form id="product-form">
+          <label style="display:block;font-size:11.5px;color:var(--cream-dim);text-transform:uppercase;margin:10px 0 4px;">Name</label>
+          <input id="pf-name" value="${editing?editing.name:''}" style="width:100%;padding:9px 10px;border-radius:7px;border:1px solid var(--hairline);background:var(--surface-2);color:var(--cream);"/>
+          <label style="display:block;font-size:11.5px;color:var(--cream-dim);text-transform:uppercase;margin:10px 0 4px;">Category</label>
+          <select id="pf-category" style="width:100%;padding:9px 10px;border-radius:7px;border:1px solid var(--hairline);background:var(--surface-2);color:var(--cream);">
+            ${Object.entries(CATS).map(([k,v])=>`<option value="${k}" ${editing&&editing.category===k?'selected':''}>${v}</option>`).join("")}
+          </select>
+          <label style="display:block;font-size:11.5px;color:var(--cream-dim);text-transform:uppercase;margin:10px 0 4px;">Unit</label>
+          <input id="pf-unit" value="${editing?editing.unit:'bottle'}" style="width:100%;padding:9px 10px;border-radius:7px;border:1px solid var(--hairline);background:var(--surface-2);color:var(--cream);"/>
+          <div style="display:flex;gap:10px;">
+            <div style="flex:1;">
+              <label style="display:block;font-size:11.5px;color:var(--cream-dim);text-transform:uppercase;margin:10px 0 4px;">Rate (price) ${editing&&!isAdmin?'<span class="admin-tag">admin only</span>':''}</label>
+              <input id="pf-price" type="number" ${editing&&!isAdmin?'disabled':''} value="${editing?editing.price:''}" style="width:100%;padding:9px 10px;border-radius:7px;border:1px solid var(--hairline);background:var(--surface-2);color:var(--cream);"/>
+            </div>
+            <div style="flex:1;">
+              <label style="display:block;font-size:11.5px;color:var(--cream-dim);text-transform:uppercase;margin:10px 0 4px;">Stock qty</label>
+              <input id="pf-stock" type="number" value="${editing?editing.stock:''}" style="width:100%;padding:9px 10px;border-radius:7px;border:1px solid var(--hairline);background:var(--surface-2);color:var(--cream);"/>
+            </div>
+          </div>
+          <label style="display:block;font-size:11.5px;color:var(--cream-dim);text-transform:uppercase;margin:10px 0 4px;">Low-stock alert below</label>
+          <input id="pf-lowstock" type="number" value="${editing?editing.low_stock:5}" style="width:100%;padding:9px 10px;border-radius:7px;border:1px solid var(--hairline);background:var(--surface-2);color:var(--cream);"/>
+          <div style="display:flex;gap:8px;margin-top:12px;">
+            <button class="btn-primary" type="submit" style="margin-top:0;">${editing? "Save changes" : "Add product"}</button>
+            ${editing?'<button type="button" class="btn-secondary" id="cancel-edit">Cancel</button>':''}
+          </div>
+        </form>
+      </div>
+      <div class="card">
+        <div class="card-title">All products (${PRODUCTS.length})</div>
+        <div style="max-height:560px;overflow-y:auto;">
+        <table>
+          <thead><tr><th>Product</th><th>Category</th><th>Rate</th><th>Stock</th><th></th></tr></thead>
+          <tbody>
+            ${PRODUCTS.map(p=>{
+              const low = p.stock <= p.low_stock;
+              return `<tr>
+                <td>${p.name}<div style="font-size:11px;color:var(--cream-dim);">${p.unit}</div></td>
+                <td>${CATS[p.category]||p.category}</td>
+                <td>${money(p.price)}</td>
+                <td>
+                  <div style="display:flex;align-items:center;gap:6px;">
+                    <button class="qty-btn" data-stock="-1" data-id="${p.id}">−</button>
+                    <span style="color:${low?'var(--rust)':'var(--cream)'};font-weight:700;min-width:24px;text-align:center;">${p.stock}</span>
+                    <button class="qty-btn" data-stock="1" data-id="${p.id}">+</button>
+                    ${low?'<span style="color:var(--rust)">⚠</span>':''}
+                  </div>
+                </td>
+                <td>
+                  <div style="display:flex;gap:6px;">
+                    <button class="icon-btn" data-edit="${p.id}">✎</button>
+                    ${isAdmin?`<button class="icon-btn" data-del="${p.id}">🗑</button>`:''}
+                  </div>
+                </td>
+              </tr>`;
+            }).join("") || `<tr><td colspan="5">No products yet.</td></tr>`}
+          </tbody>
+        </table>
+        </div>
+      </div>
+    </div>
+  `;
+
+  document.getElementById("product-form").onsubmit = async (e)=>{
+    e.preventDefault();
+    const name = document.getElementById("pf-name").value.trim();
+    const category = document.getElementById("pf-category").value;
+    const unit = document.getElementById("pf-unit").value.trim() || "bottle";
+    const price = document.getElementById("pf-price").value;
+    const stock = document.getElementById("pf-stock").value;
+    const low_stock = document.getElementById("pf-lowstock").value;
+    if (!name || price==="" || stock==="") return toast("Fill in name, price, and stock.", true);
+    try {
+      if (editing) {
+        await api(`/products/${editing.id}`, { method:"PUT", body: JSON.stringify({name, category, unit, low_stock}) });
+        if (isAdmin && Number(price) !== editing.price) {
+          await api(`/products/${editing.id}/rate`, { method:"PUT", body: JSON.stringify({price}) });
+        }
+        toast("Product updated.");
+      } else {
+        await api("/products", { method:"POST", body: JSON.stringify({name, category, unit, price, stock, low_stock}) });
+        toast("Product added to inventory.");
+      }
+      await refreshAll();
+      renderInventory();
+    } catch (err) { toast(err.message, true); }
+  };
+  const cancelBtn = document.getElementById("cancel-edit");
+  if (cancelBtn) cancelBtn.onclick = ()=>renderInventory();
+
+  document.querySelectorAll("[data-edit]").forEach(b=>{
+    b.onclick = ()=>{
+      const p = PRODUCTS.find(pp=>pp.id===Number(b.dataset.edit));
+      renderInventory(p);
+    };
+  });
+  document.querySelectorAll("[data-del]").forEach(b=>{
+    b.onclick = async ()=>{
+      try { await api(`/products/${b.dataset.del}`, {method:"DELETE"}); await refreshAll(); toast("Product removed."); renderInventory(); }
+      catch(err){ toast(err.message, true); }
+    };
+  });
+  document.querySelectorAll("[data-stock]").forEach(b=>{
+    b.onclick = async ()=>{
+      try { await api(`/products/${b.dataset.id}/stock`, {method:"PUT", body: JSON.stringify({delta: Number(b.dataset.stock)})}); await refreshAll(); renderInventory(); }
+      catch(err){ toast(err.message, true); }
+    };
+  });
+}
+
+// ===================== CUSTOMERS =====================
+function renderCustomers(){
+  const main = document.getElementById("main");
+  main.innerHTML = `
+    <div class="page-header"><div><h1>Customers & Credit</h1><div class="subtitle">Track who owes what, and settle dues.</div></div></div>
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-title">Add customer</div>
+        <form id="customer-form">
+          <label style="display:block;font-size:11.5px;color:var(--cream-dim);text-transform:uppercase;margin:10px 0 4px;">Name</label>
+          <input id="cf-name" placeholder="Full name" style="width:100%;padding:9px 10px;border-radius:7px;border:1px solid var(--hairline);background:var(--surface-2);color:var(--cream);"/>
+          <label style="display:block;font-size:11.5px;color:var(--cream-dim);text-transform:uppercase;margin:10px 0 4px;">Phone (optional)</label>
+          <input id="cf-phone" placeholder="98XXXXXXXX" style="width:100%;padding:9px 10px;border-radius:7px;border:1px solid var(--hairline);background:var(--surface-2);color:var(--cream);"/>
+          <button class="btn-primary" type="submit">+ Add customer</button>
+          <div class="error-msg" id="customer-error"></div>
+        </form>
+      </div>
+      <div class="card">
+        <div class="card-title">All customers (${CUSTOMERS.length})</div>
+        <table>
+          <thead><tr><th>Name</th><th>Phone</th><th>Credit due</th><th></th></tr></thead>
+          <tbody>
+            ${CUSTOMERS.map(c=>`
+              <tr>
+                <td>${c.name}</td>
+                <td>${c.phone||"—"}</td>
+                <td style="color:${c.balance>0?'var(--rust)':'var(--sage)'};font-weight:700;">${money(c.balance)}</td>
+                <td>
+                  <div style="display:flex;gap:6px;">
+                    ${c.balance>0?`<button class="icon-btn" data-settle="${c.id}" style="border-color:var(--gold);color:var(--gold);">Settle</button>`:''}
+                    <button class="icon-btn" data-delcust="${c.id}">🗑</button>
+                  </div>
+                </td>
+              </tr>`).join("") || `<tr><td colspan="4">No customers yet.</td></tr>`}
+          </tbody>
+        </table>
+      </div>
+    </div>
+    <div id="settle-modal-host"></div>
+  `;
+
+  document.getElementById("customer-form").onsubmit = async (e)=>{
+    e.preventDefault();
+    const name = document.getElementById("cf-name").value.trim();
+    const phone = document.getElementById("cf-phone").value.trim();
+    const errEl = document.getElementById("customer-error");
+    errEl.textContent = "";
+    if (!name) { errEl.textContent = "Customer name is required."; return; }
+    try {
+      await api("/customers", { method:"POST", body: JSON.stringify({name, phone}) });
+      await refreshAll();
+      toast("Customer added.");
+      renderCustomers();
+    } catch (err) { errEl.textContent = err.message; }
+  };
+
+  document.querySelectorAll("[data-delcust]").forEach(b=>{
+    b.onclick = async ()=>{
+      try { await api(`/customers/${b.dataset.delcust}`, {method:"DELETE"}); await refreshAll(); renderCustomers(); }
+      catch(err){ toast(err.message, true); }
+    };
+  });
+  document.querySelectorAll("[data-settle]").forEach(b=>{
+    b.onclick = ()=>openSettleModal(Number(b.dataset.settle));
+  });
+}
+
+function openSettleModal(customerId){
+  const c = CUSTOMERS.find(cc=>cc.id===customerId);
+  const host = document.getElementById("settle-modal-host");
+  host.innerHTML = `
+    <div class="modal-overlay" id="settle-overlay">
+      <div class="modal">
+        <div style="display:flex;justify-content:space-between;">
+          <div class="card-title">Settle credit — ${c.name}</div>
+          <button class="icon-btn" id="close-settle">✕</button>
+        </div>
+        <div class="row"><span>Currently owes</span><span class="warn">${money(c.balance)}</span></div>
+        <label style="display:block;font-size:11.5px;color:var(--cream-dim);text-transform:uppercase;margin:10px 0 4px;">Amount received</label>
+        <input id="settle-amount" type="number" autofocus style="width:100%;padding:9px 10px;border-radius:7px;border:1px solid var(--hairline);background:var(--surface-2);color:var(--cream);"/>
+        <button class="btn-primary" id="confirm-settle">✔ Record payment</button>
+      </div>
+    </div>
+  `;
+  document.getElementById("settle-overlay").onclick = (e)=>{ if(e.target.id==="settle-overlay") host.innerHTML=""; };
+  document.getElementById("close-settle").onclick = ()=> host.innerHTML="";
+  document.getElementById("confirm-settle").onclick = async ()=>{
+    const amt = Number(document.getElementById("settle-amount").value);
+    if (!amt || amt<=0) return toast("Enter a valid amount.", true);
+    try {
+      await api(`/customers/${customerId}/payments`, { method:"POST", body: JSON.stringify({amount: amt}) });
+      await refreshAll();
+      host.innerHTML = "";
+      toast(`Recorded ${money(amt)} payment from ${c.name}.`);
+      renderCustomers();
+    } catch (err) { toast(err.message, true); }
+  };
+}
+
+// ===================== SALES HISTORY =====================
+function renderHistory(){
+  const main = document.getElementById("main");
+  const custName = (id)=> CUSTOMERS.find(c=>c.id===id)?.name || "Walk-in";
+  const total = SALES.reduce((a,s)=> a + (s.payment==="credit-repayment"?0:s.total), 0);
+  const payLabel = {cash:"Cash", online:"Payment", credit:"Credit", "credit-repayment":"Repayment"};
+  const payColor = {cash:"var(--sage)", online:"var(--gold)", credit:"var(--rust)", "credit-repayment":"var(--wine-light)"};
+  main.innerHTML = `
+    <div class="page-header"><div><h1>Sales History</h1><div class="subtitle">${SALES.length} transactions · ${money(total)} total recorded sales</div></div></div>
+    <div class="card">
+      <table>
+        <thead><tr><th>Date</th><th>Items</th><th>Customer</th><th>Payment</th><th>Total</th></tr></thead>
+        <tbody>
+          ${SALES.map(s=>`
+            <tr>
+              <td>${new Date(s.date).toLocaleString()}</td>
+              <td>${(!s.items||s.items.length===0) ? "<em style='color:var(--cream-dim)'>Credit repayment</em>" : s.items.map(i=>`${i.name} ×${i.qty}`).join(", ")}</td>
+              <td>${s.customer_id ? custName(s.customer_id) : "Walk-in"}</td>
+              <td><span class="badge" style="background:rgba(255,255,255,.06);color:${payColor[s.payment]}">${payLabel[s.payment]||s.payment}</span></td>
+              <td>${money(s.total)}</td>
+            </tr>`).join("") || `<tr><td colspan="5">No sales recorded yet.</td></tr>`}
+        </tbody>
+      </table>
+    </div>
+  `;
+}
+</script>
+</body>
+</html>
